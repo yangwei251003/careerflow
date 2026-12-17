@@ -138,9 +138,39 @@ async function reviewedResume(path, body) {
   if (dialog.open) throw new Error('请先核对当前简历');
   const form = $('#reviewForm');
   for (const input of form.querySelectorAll('input')) input.value = fields[input.name] || '';
+  form.querySelectorAll('.origin').forEach(el=>el.remove());
+  const hint=document.createElement('p');
+  hint.setAttribute('role','status');
+  hint.className='origin';
+  form.querySelector('div').before(hint);
+  const inputs=[...form.querySelectorAll('input')];
+  for (const field of inputs) {
+    const source=document.createElement('details');
+    source.className='origin';
+    const summary=document.createElement('summary');
+    summary.textContent='对照原文 · '+(fields[field.name]||'未识别');
+    source.append(summary);
+    const matches=fields.sources[field.name]||[];
+    for(const m of matches){
+      const line=document.createElement('p');
+      line.textContent='第 '+m.line+' 行　'+m.quote;
+      source.append(line);
+    }
+    if(!matches.length)source.append('没有找到直接出处，请手动核对。');
+    field.closest('label').after(source);
+    field.onfocus=()=>{source.open=true};
+    field.oninput=()=>{
+      const dirty=inputs.filter(x=>x.value.trim()!==fields[x.name]).map(x=>x.name);
+      hint.textContent=dirty.includes('major')?'专业会影响标题与全文相似度，须重评候选集。':
+        dirty.includes('education')?'学历变动仅影响有对应门槛的岗位。':
+        dirty.length?'姓名和学校不参与评分。':'';
+    };
+  }
   dialog.returnValue = '';
   dialog.showModal();
   await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+  form.querySelectorAll('.origin').forEach(el=>el.remove());
+  inputs.forEach(x=>{x.onfocus=x.oninput=null});
   if (dialog.returnValue !== 'save') {
     $('#uploadMsg').textContent = '已取消，未保存简历';
     return null;

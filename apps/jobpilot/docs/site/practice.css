@@ -1,0 +1,11 @@
+main{margin-top:1em}#pilot{padding:clamp(14px,3vw,32px);background:#172936;border:1px solid #39515f;border-radius:22px;margin-bottom:30px;font-size:16px}
+#pilot h2{font-size:clamp(22px,3vw,34px);line-height:1.4}#pilot h3{font-size:17px;color:#a7dfdc}
+#pilot ol{padding-left:28px}#pilot li{padding:12px;border-left:3px solid transparent}
+#pilot li.active{border-color:#e7bc73;background:#314451}#pilot label{display:grid;grid-template-columns:55px 1fr;align-items:center;margin:8px 0}
+#pilot input,#pilot button{padding:10px;font:inherit;min-width:0;background:#12212c;color:#fff;border:1px solid #77929b;border-radius:8px}
+#pilot button{cursor:pointer;color:#f7d393}
+#pilot .split,#cards{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#cards{grid-template-columns:repeat(3,1fr);gap:12px}
+#cards article{padding:12px;background:#223946;border-radius:12px}
+#cards b{display:block;color:#a8e9dc}#cards .changed{outline:2px solid #e7bc73}
+@media(max-width:720px){#pilot .split,#cards{grid-template-columns:1fr;gap:6px}main{padding:10px}}

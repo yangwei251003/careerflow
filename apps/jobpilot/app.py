@@ -177,7 +177,7 @@ async def api_upload(file: UploadFile = File(...), preview: bool = False, correc
                 raise HTTPException(400, "未能从文件中提取到有效文字，请确认不是纯图片扫描件（扫描件请先用 OCR 转成文字）")
             parsed = parse_resume(text, file.filename)
             if preview:
-                return _review_fields(parsed)
+                return _preview(parsed, text)
             _apply_corrections(parsed, corrections)
             # Archive only validated submissions, on the same volume as the temporary file.
             archive = os.path.join(config.UPLOAD_DIR, f"{time.time_ns()}_{os.path.basename(file.filename)}")
@@ -198,11 +198,25 @@ async def api_resume_text(text: str = Form(...), preview: bool = False, correcti
         raise HTTPException(400, "简历内容太短，请粘贴完整简历文本")
     parsed = parse_resume(text, "手动输入")
     if preview:
-        return _review_fields(parsed)
+        return _preview(parsed, text)
     _apply_corrections(parsed, corrections)
     rid = db.save_resume("手动输入.txt", text, parsed)
     rec = get_or_create_recommendations(rid, force=True)
     return _resume_payload(rid, parsed, rec)
+
+
+def _preview(parsed, text):
+    fields = _review_fields(parsed)
+    lines = text.splitlines()
+    sources = {}
+    for key, value in fields.items():
+        term = "".join(value.split()).casefold()
+        sources[key] = [
+            {"line": n, "quote": line.strip()}
+            for n, line in enumerate(lines, 1)
+            if term and term in "".join(line.split()).casefold()
+        ][:5]
+    return {**fields, "sources": sources}
 
 
 def _review_fields(parsed):

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """匹配引擎：技能覆盖度 + TF-IDF 语义相似度 + 领域/标题匹配"""
+import json
 import math
 import re
 from collections import Counter
@@ -225,6 +226,31 @@ def _domain_match(r_skills, j_skills):
     return min(1.0, inter / tot)
 
 
+# Bound memory and cache only scores, never field values or source lines.
+from hashlib import sha256
+from collections import OrderedDict
+from threading import Lock
+from copy import deepcopy
+
+_pair_cache = OrderedDict()
+_pair_lock = Lock()
+
+
+def _reuse_score(signature, parsed, job, idf, vector):
+    level = edu_score(parsed.get("education"), job.get("jd_text"))
+    key = (signature, job["job_key"], level)
+    with _pair_lock:
+        if key in _pair_cache:
+            _pair_cache.move_to_end(key)
+            return deepcopy(_pair_cache[key])
+    result = score_pair(parsed, job, idf=idf, job_vec=vector)
+    with _pair_lock:
+        _pair_cache[key] = deepcopy(result)
+        if len(_pair_cache) > 1260:
+            _pair_cache.popitem(last=False)
+    return result
+
+
 def rank_jobs(resume_parsed, jobs, top_n=60, candidate_cap=420):
     """粗筛(技能覆盖) -> 精排(TF-IDF)"""
     if not jobs:
@@ -248,9 +274,16 @@ def rank_jobs(resume_parsed, jobs, top_n=60, candidate_cap=420):
     r_vec = tfidf_vector(r_tokens, idf)
 
     out = []
+    # Text similarity uses the whole corpus. Changing the major or any
+    # candidate text can affect every vector; education is pair-local.
+    signature = sha256(json.dumps([
+        _resume_plain(resume_parsed), resume_parsed.get("skills"),
+        resume_parsed.get("major"),
+        [(j["job_key"], j.get("title"), j.get("jd_text"), job_skills(j)) for j in cands]
+    ], ensure_ascii=False).encode()).digest()
     for j, toks in zip(cands, doc_tokens):
         j_vec = tfidf_vector(toks, idf)
-        score, bd = score_pair(resume_parsed, j, idf=idf, job_vec=j_vec)
+        score, bd = _reuse_score(signature, resume_parsed, j, idf, j_vec)
         out.append({
             "job_key": j["job_key"],
             "job_id": j["id"],
