@@ -24,6 +24,9 @@ jobs:
       - run: python scripts/release_check.py
       - run: python scripts/build_demo.py
       - run: git diff --exit-code -- site
+      - name: Assemble independent previews
+        run: |
+          cp -R apps/jobpilot/docs/site site/jobpilot
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

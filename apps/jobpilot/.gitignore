@@ -1,0 +1,11 @@
+.runtime/
+data/
+__pycache__/
+*.pyc
+*.log
+*.db
+*.db-*
+.venv/
+.env
+.env.*
+private/

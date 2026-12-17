@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>JobPilot · 岗位匹配工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23d3a05c' stroke-width='3.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23d3a05c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div class="brand-text">
+      <span class="brand-name">JobPilot</span>
+      <span class="brand-sub">岗位匹配工作台</span>
+    </div>
+  </div>
+  <div class="status-line" id="statusLine">正在连接服务…</div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btnLogs" type="button">抓取日志</button>
+    <button class="btn primary" id="btnCrawl" type="button">立即更新岗位</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ============ 左侧：简历与目标 ============ -->
+  <aside class="side">
+    <section class="card">
+      <header class="card-head">
+        <span class="card-no">01</span>
+        <h2>我的简历</h2>
+      </header>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="上传简历文件">
+        <div class="dz-main">拖入简历文件，或<span class="dz-link">点击选择</span></div>
+        <div class="dz-sub">支持 PDF / DOCX / TXT / MD</div>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt,.md" hidden>
+      </div>
+      <div class="or"><span>或粘贴文本</span></div>
+      <textarea id="resumeText" rows="4" placeholder="直接粘贴简历全文…"></textarea>
+      <button class="btn primary block" id="btnPaste" type="button">解析并生成推荐</button>
+      <div id="uploadMsg" class="msg" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="profileCard" hidden>
+      <header class="card-head">
+        <span class="card-no">02</span>
+        <h2>解析结果</h2>
+      </header>
+      <div class="profile" id="profileBox"></div>
+    </section>
+
+    <section class="card" id="targetCard" hidden>
+      <header class="card-head">
+        <span class="card-no">03</span>
+        <h2>我的目标岗位</h2>
+      </header>
+      <div id="targetList" class="target-list"></div>
+    </section>
+  </aside>
+
+  <!-- ============ 右侧：主内容 ============ -->
+  <section class="content">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="rec" role="tab" type="button">每日推荐</button>
+      <button class="tab" data-tab="jobs" role="tab" type="button">岗位库</button>
+      <button class="tab" data-tab="plan" role="tab" type="button">提升计划</button>
+    </nav>
+
+    <!-- 推荐 -->
+    <div class="pane active" id="pane-rec">
+      <div class="pane-head">
+        <div>
+          <h3>为你匹配的在招岗位</h3>
+          <p class="muted" id="recMeta">上传简历后自动生成，每日自动刷新</p>
+        </div>
+        <button class="btn ghost small" id="btnRefresh" type="button">重新计算</button>
+      </div>
+      <div id="recList" class="job-list"></div>
+    </div>
+
+    <!-- 岗位库 -->
+    <div class="pane" id="pane-jobs">
+      <div class="notice">
+        <b>数据源说明</b> · 系统自动采集<b>腾讯官方招聘站</b>的公开在招岗位，每日自动更新。
+        Boss直聘、拉勾等平台需登录且协议上不允许自动抓取；如在那边看到心仪岗位，
+        可用下方「手动添加岗位」把 JD 粘贴进来，同样能参与匹配与差距分析。
+        <div style="margin-top:10px"><button class="btn small" id="btnAddJob" type="button">+ 手动添加岗位</button></div>
+      </div>
+      <div class="pane-head">
+        <div class="filters">
+          <input id="kw" type="search" placeholder="搜索岗位名 / 关键词…" aria-label="搜索岗位">
+          <select id="cat" aria-label="按分类筛选"><option value="">全部分类</option></select>
+        </div>
+        <span class="muted" id="jobsMeta"></span>
+      </div>
+      <div id="jobList" class="job-list"></div>
+      <div class="center"><button class="btn ghost" id="btnMore" type="button">加载更多</button></div>
+    </div>
+
+    <!-- 提升计划 -->
+    <div class="pane" id="pane-plan">
+      <div id="planBox">
+        <div class="empty">
+          <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg></div>
+          <div class="empty-title">还没有目标岗位</div>
+          <div class="empty-desc">在「每日推荐」或「岗位库」中点击「设为目标」，这里会生成针对性的能力差距分析与分阶段学习规划。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ 岗位详情 / 差距分析抽屉 ============ -->
+<div class="drawer-mask" id="drawerMask"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">岗位详情</h3>
+    <button class="icon-btn" id="drawerClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- 手动添加岗位 -->
+<div class="drawer-mask" id="addMask"></div>
+<div class="drawer narrow" id="addDrawer" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3>手动添加岗位</h3>
+    <button class="icon-btn" id="addClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="drawer-body">
+    <p class="muted" style="line-height:1.8">从任意招聘平台复制岗位信息粘贴进来，它会加入你的岗位库，并参与匹配推荐、能力差距分析与学习规划生成。</p>
+    <label class="fl" for="mTitle">岗位名称 *</label>
+    <input id="mTitle" placeholder="如：嵌入式软件工程师">
+    <label class="fl" for="mCompany">公司</label>
+    <input id="mCompany" placeholder="如：某某科技">
+    <label class="fl" for="mCity">城市</label>
+    <input id="mCity" placeholder="如：深圳">
+    <label class="fl" for="mUrl">投递链接</label>
+    <input id="mUrl" placeholder="该岗位的原平台链接，可留空">
+    <label class="fl" for="mJd">岗位描述 *（职责 + 任职要求）</label>
+    <textarea id="mJd" rows="9" placeholder="粘贴完整的岗位职责与任职要求，内容越完整，匹配与分析越准确…"></textarea>
+    <button class="btn primary block" id="btnSaveJob" type="button">保存并加入岗位库</button>
+    <div id="addMsg" class="msg" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- 日志 -->
+<div class="drawer-mask" id="logMask"></div>
+<div class="drawer narrow" id="logDrawer" role="dialog" aria-modal="true">
+  <div class="drawer-head">
+    <h3>抓取日志</h3>
+    <button class="icon-btn" id="logClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="drawer-body" id="logBody"></div>
+</div>
+
+<dialog id="review" aria-labelledby="reviewTitle">
+  <form method="dialog" id="reviewForm">
+    <h2 id="reviewTitle">核对简历信息</h2>
+    <p>未识别的字段可留空。确认后才保存并生成推荐。</p>
+    <label>姓名<input name="name" maxlength="120" placeholder="待确认"></label>
+    <label>学校<input name="school" maxlength="120" placeholder="待确认"></label>
+    <label>专业<input name="major" maxlength="120" placeholder="待确认"></label>
+    <label>学历<input name="education" maxlength="120" placeholder="待确认"></label>
+    <div><button class="btn primary" value="save">确认保存</button>
+    <button class="btn ghost" value="cancel" formnovalidate>取消</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "api_routes": [
+    "/api/status",
+    "/api/crawl",
+    "/api/job/manual",
+    "/api/jobs",
+    "/api/resume/text (browser)",
+    "/api/resume/current",
+    "/api/recommend",
+    "/api/target (browser)",
+    "/api/targets",
+    "/api/gap/{key}"
+  ],
+  "crawl_enabled": false,
+  "synthetic_jobs": 1,
+  "synthetic_resume": true,
+  "target_persistence": true,
+  "gap_score": 49.6,
+  "external_network_attempts": 0
+}

@@ -8,6 +8,13 @@
 
 ![虚构档案的实际界面](docs/images/overview.png)
 
+## 独立模块与案例
+
+各目录保留自己的源码、使用说明及许可。请在所选子目录中安装依赖、运行或测试，避免混用环境和本地数据。
+
+- [jobpilot](apps/jobpilot/) · [打开运行导览](https://yangwei251003.github.io/careerflow/jobpilot/)　本地岗位匹配工作台：FastAPI/SQLite、规则分析与浏览器界面，默认离线。
+
+
 ## 已实现
 
 - 独立账号与档案：学历、毕业日期、专业、经验、技能、语言、工作资格、意向和已确认经历。
